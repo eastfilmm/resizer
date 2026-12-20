@@ -1,12 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
+import { FileInput } from '@resizer/ui';
 import { useAtom, useAtomValue } from 'jotai';
-import {
-  MAX_UPLOADED_IMAGES,
-  selectedImageIdAtom,
-  uploadedImagesAtom,
-} from '../atoms/imageAtoms';
+import { MAX_UPLOADED_IMAGES, selectedImageIdAtom, uploadedImagesAtom } from '../atoms/imageAtoms';
 import { useImageUpload } from '../hooks/useImageUpload';
 import {
   Container,
@@ -14,6 +10,7 @@ import {
   HintText,
   MetaRow,
   ThumbnailList,
+  ThumbnailGroup,
   AddButton,
 } from './thumbnail-strip/ThumbnailStrip.styles';
 import { ThumbnailItem } from './thumbnail-strip/ThumbnailItem';
@@ -22,15 +19,7 @@ export const ThumbnailStrip = () => {
   const uploadedImages = useAtomValue(uploadedImagesAtom);
   const [selectedImageId, setSelectedImageId] = useAtom(selectedImageIdAtom);
   const activeImageId = selectedImageId ?? uploadedImages[0]?.id ?? null;
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const handleFiles = useImageUpload();
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
-    handleFiles(files);
-    event.target.value = '';
-  };
-
   const showAddButton = uploadedImages.length < MAX_UPLOADED_IMAGES;
 
   return (
@@ -41,29 +30,31 @@ export const ThumbnailStrip = () => {
       </MetaRow>
 
       <ThumbnailList>
-        {uploadedImages.map((image) => (
-          <ThumbnailItem
-            key={image.id}
-            image={image}
-            isSelected={activeImageId === image.id}
-            onSelect={setSelectedImageId}
-          />
-        ))}
+        {uploadedImages.length > 0 && (
+          <ThumbnailGroup
+            aria-label="Photos"
+            value={activeImageId}
+            onValueChange={(id) => {
+              if (id) setSelectedImageId(id);
+            }}
+          >
+            {uploadedImages.map((image) => (
+              <ThumbnailItem key={image.id} image={image} />
+            ))}
+          </ThumbnailGroup>
+        )}
         {showAddButton && (
-          <AddButton type="button" onClick={() => fileInputRef.current?.click()}>
-            +
-          </AddButton>
+          <FileInput.Root
+            accept="image/*"
+            multiple
+            maxFiles={MAX_UPLOADED_IMAGES}
+            value={[]}
+            onValueChange={handleFiles}
+          >
+            <AddButton aria-label="Add photos">+</AddButton>
+          </FileInput.Root>
         )}
       </ThumbnailList>
-
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        onChange={handleFileChange}
-        style={{ display: 'none' }}
-      />
     </Container>
   );
 };

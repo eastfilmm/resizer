@@ -2,7 +2,6 @@
 
 import {
   useClickOutside,
-  FocusReveal,
   useClickClearedHover,
   LayoutIcon,
   PolaroidIcon,
@@ -40,15 +39,14 @@ import {
   NavButtonStyled,
   ButtonLabel,
   NavIcon,
+  PanelFocus,
+  EffectDot,
 } from './NavigationBar.styles';
 /**
  * 프레임이 켜져 있을 때 쓸 수 있는 패널. 배경색은 어느 프레임에서든 바꿀 수 있다.
  * Glass Blur·Shadow는 프레임을 그리는 렌더러가 적용하지 않으므로 막아 둔다.
  */
-function isPanelAllowedInFrameMode(
-  panelId: string,
-  frameType: string,
-): boolean {
+function isPanelAllowedInFrameMode(panelId: string, frameType: string): boolean {
   if (frameType === 'none') return true;
   return panelId === 'layout' || panelId === 'frame' || panelId === 'background';
 }
@@ -66,62 +64,6 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'glassblur', label: 'Glass Blur', icon: GlassBlurIcon },
   { id: 'shadow', label: 'Shadow', icon: ShadowIcon },
 ];
-
-interface NavButtonProps {
-  item: NavItem;
-  isActive: boolean;
-  isEnabled: boolean;
-  isDimmed: boolean;
-  isClickable: boolean;
-  isHovered: boolean;
-  onClick: (id: Exclude<NavPanelType, null>) => void;
-  hoverProps: {
-    onPointerEnter: () => void;
-    onPointerLeave: () => void;
-  };
-}
-
-const NavButton = memo(
-  ({
-    item,
-    isActive,
-    isEnabled,
-    isDimmed,
-    isClickable,
-    isHovered,
-    onClick,
-    hoverProps,
-  }: NavButtonProps) => {
-    const handleClick = useCallback(() => {
-      if (!isClickable) return;
-      onClick(item.id);
-    }, [onClick, item.id, isClickable]);
-
-    return (
-      <NavButtonStyled
-        $isActive={isActive}
-        $isEnabled={isEnabled}
-        $isClickable={isClickable}
-        $isHovered={isHovered}
-        onClick={handleClick}
-        {...(isClickable ? hoverProps : {})}
-        disabled={!isClickable}
-      >
-        <NavIcon
-          as={item.icon}
-          role="img"
-          aria-label={item.label}
-          $isActive={isActive}
-          $isDimmed={isDimmed}
-        />
-        <ButtonLabel $isActive={isActive} $isDimmed={isDimmed}>
-          {item.label}
-        </ButtonLabel>
-      </NavButtonStyled>
-    );
-  },
-);
-NavButton.displayName = 'NavButton';
 
 const PanelContent = memo(({ activePanel }: { activePanel: NavPanelType }) => {
   const content = useMemo(() => {
@@ -172,23 +114,14 @@ export const NavigationBar = () => {
       glassblur: glassBlur && isPanelAllowedInFrameMode('glassblur', frameType),
       shadow: shadowEnabled && isPanelAllowedInFrameMode('shadow', frameType),
     }),
-    [
-      aspectRatio,
-      backgroundColor,
-      glassBlur,
-      shadowEnabled,
-      padding,
-      frameType,
-    ],
+    [aspectRatio, backgroundColor, glassBlur, shadowEnabled, padding, frameType],
   );
 
-  const handleNavClick = useCallback(
-    (id: Exclude<NavPanelType, null>) => {
-      if (!isPanelAllowedInFrameMode(id, frameType)) return;
-      // 클릭으로 닫을 때 hover 잔상이 남지 않도록 비운다.
-      // 다시 칠해지려면 포인터가 실제로 움직여야 한다.
+  const handlePanelChange = useCallback(
+    ([id]: NavItem['id'][]) => {
+      if (id && !isPanelAllowedInFrameMode(id, frameType)) return;
       clearHover();
-      setActivePanel((prev) => (prev === id ? null : id));
+      setActivePanel(id ?? null);
     },
     [setActivePanel, frameType, clearHover],
   );
@@ -206,33 +139,39 @@ export const NavigationBar = () => {
 
   return (
     <Container ref={containerRef}>
-      <FocusReveal.Root>
+      <PanelFocus>
         <PanelContainer $isOpen={activePanel !== null}>
           <PanelContentWrapper $isVisible={isContentVisible}>
             <PanelContent activePanel={displayedPanel} />
           </PanelContentWrapper>
         </PanelContainer>
-      </FocusReveal.Root>
+      </PanelFocus>
 
       <NavContainer {...containerProps}>
         <SliderBackground $activeIndex={activeIndex} />
-        <NavButtonsWrapper>
+        <NavButtonsWrapper
+          aria-label="Editor panels"
+          value={activePanel ? [activePanel] : []}
+          deselectable
+          onValueChange={handlePanelChange}
+        >
           {NAV_ITEMS.map((item) => {
             const isClickable = isPanelAllowedInFrameMode(item.id, frameType);
-            const isDimmed = !isClickable;
+            const isActive = activePanel === item.id;
 
             return (
-              <NavButton
+              <NavButtonStyled
                 key={item.id}
-                item={item}
-                isActive={activePanel === item.id}
-                isEnabled={activeStates[item.id]}
-                isDimmed={isDimmed}
-                isClickable={isClickable}
-                isHovered={hoveredKey === item.id}
-                onClick={handleNavClick}
-                hoverProps={hoverProps(item.id)}
-              />
+                value={item.id}
+                disabled={!isClickable}
+                aria-expanded={isActive}
+                data-hovered={hoveredKey === item.id ? '' : undefined}
+                {...(isClickable ? hoverProps(item.id) : {})}
+              >
+                <NavIcon as={item.icon} aria-hidden="true" />
+                <ButtonLabel>{item.label}</ButtonLabel>
+                {activeStates[item.id] && <EffectDot aria-hidden="true" />}
+              </NavButtonStyled>
             );
           })}
         </NavButtonsWrapper>

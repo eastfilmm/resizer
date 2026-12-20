@@ -1,6 +1,24 @@
 'use client';
 
-import { COLOR_PRIMARY, COLOR_PRIMARY_BG, COLOR_GRAY_TEXT, COLOR_GRAY_BORDER, COLOR_GRAY_BG, COLOR_GRAY_PLACEHOLDER, PanelContainer, PanelLabel, PanelLabelWrapper, PanelRow, TextInput, TitleAndInputWrapper, ToggleSwitch, useClickClearedHover, Collapsible } from '@resizer/ui';
+import {
+  COLOR_PRIMARY,
+  COLOR_PRIMARY_BG,
+  COLOR_GRAY_TEXT,
+  COLOR_GRAY_BORDER,
+  COLOR_GRAY_BG,
+  COLOR_GRAY_PLACEHOLDER,
+  PanelContainer,
+  PanelLabel,
+  PanelLabelWrapper,
+  PanelRow,
+  TextInput,
+  Button,
+  ToggleGroup,
+  TitleAndInputWrapper,
+  Switch,
+  useClickClearedHover,
+  Collapsible,
+} from '@resizer/ui';
 import styled from 'styled-components';
 import { memo, useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
@@ -17,6 +35,7 @@ const FRAME_OPTIONS: { type: SelectableFrameType; label: string }[] = [
 
 export const FramePanel = memo(() => {
   const { frameType, lastFrameType } = useAtomValue(imageSettingsAtom);
+  const showDate = frameType === 'polaroid';
   const isFrameOn = frameType !== 'none';
   const inputDate = useAtomValue(polaroidDateAtom);
   const setPolaroidDate = useSetAtom(polaroidDateAtom);
@@ -38,41 +57,37 @@ export const FramePanel = memo(() => {
     [clearHover, selectFrame],
   );
 
-  const handleDateChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setPolaroidDate(e.target.value);
-    },
-    [setPolaroidDate],
-  );
-
   const handleDateClear = useCallback(() => {
     setPolaroidDate('');
   }, [setPolaroidDate]);
 
   return (
-    <PanelContainer $direction="column" style={{ gap: 0 }}>
+    <PanelContainer style={{ gap: 0 }}>
       {/* Frame Type Section */}
       <TitleAndInputWrapper>
         <PanelRow>
           <PanelLabel>Frame</PanelLabel>
-          <ToggleSwitch
-            role="switch"
-            aria-label="Frame"
-            aria-checked={isFrameOn}
-            $isActive={isFrameOn}
-            onClick={() => setFrameEnabled(!isFrameOn)}
-          />
+          <Switch.Root aria-label="Frame" checked={isFrameOn} onCheckedChange={setFrameEnabled}>
+            <Switch.Thumb />
+          </Switch.Root>
         </PanelRow>
-        <FrameOptions {...containerProps}>
+        <FrameOptions
+          {...containerProps}
+          aria-label="Frame type"
+          value={frameType === 'none' ? [] : [frameType]}
+          deselectable={false}
+          onValueChange={([type]) => {
+            if (type) handleFrameSelect(type);
+          }}
+        >
           {FRAME_OPTIONS.map(({ type, label }) => (
             <FrameButton
               key={type}
-              $isActive={frameType === type}
               // 꺼져 있으면 스위치를 켤 때 쓸 프레임을 회색으로 표시해 둔다
-              $isInactive={!isFrameOn && lastFrameType === type}
-              $isHovered={hoveredKey === type}
+              data-remembered={!isFrameOn && lastFrameType === type ? '' : undefined}
+              data-hovered={hoveredKey === type ? '' : undefined}
               {...hoverProps(type)}
-              onClick={() => handleFrameSelect(type)}
+              value={type}
             >
               {label}
             </FrameButton>
@@ -81,43 +96,44 @@ export const FramePanel = memo(() => {
       </TitleAndInputWrapper>
 
       {/* Date Input Section - visible only when polaroid is selected */}
-      <Collapsible isOpen={frameType === 'polaroid'}>
-        <TitleAndInputWrapper>
-          <PanelLabelWrapper $textAlign="left">
-            <PanelLabel>Date</PanelLabel>
-          </PanelLabelWrapper>
-          <DateInputWrapper>
-            <DateInput
-              type="text"
-              value={polaroidDate}
-              onChange={handleDateChange}
-              placeholder="e.g. 2024.01.01"
-            />
-            {polaroidDate && (
-              <ClearButton onClick={handleDateClear} type="button">
-                ×
-              </ClearButton>
-            )}
-          </DateInputWrapper>
-        </TitleAndInputWrapper>
-      </Collapsible>
+      <Collapsible.Root open={showDate} style={{ width: '100%' }}>
+        <Collapsible.Panel keepMounted inert={!showDate}>
+          <Collapsible.Content>
+            <TitleAndInputWrapper>
+              <PanelLabelWrapper>
+                <PanelLabel>Date</PanelLabel>
+              </PanelLabelWrapper>
+              <DateInputWrapper>
+                <DateInput
+                  type="text"
+                  value={polaroidDate}
+                  aria-label="Date"
+                  onValueChange={setPolaroidDate}
+                  placeholder="e.g. 2024.01.01"
+                />
+                {polaroidDate && (
+                  <ClearButton onClick={handleDateClear} type="button">
+                    ×
+                  </ClearButton>
+                )}
+              </DateInputWrapper>
+            </TitleAndInputWrapper>
+          </Collapsible.Content>
+        </Collapsible.Panel>
+      </Collapsible.Root>
     </PanelContainer>
   );
 });
 
 FramePanel.displayName = 'FramePanel';
 
-const FrameOptions = styled.div`
+const FrameOptions = styled(ToggleGroup.Root<SelectableFrameType>)`
   display: flex;
   gap: 8px;
   width: 100%;
 `;
 
-const FrameButton = styled.button<{
-  $isActive: boolean;
-  $isInactive: boolean;
-  $isHovered: boolean;
-}>`
+const FrameButton = styled(ToggleGroup.Item)`
   height: 42px;
   flex: 1 1 0;
   min-width: 0;
@@ -126,22 +142,10 @@ const FrameButton = styled.button<{
   justify-content: center;
   gap: 8px;
   padding: 12px 16px;
-  /* 켜짐: 파랑 / 꺼졌지만 다시 켤 프레임: 회색 / 나머지: 기본 */
-  border: 1px solid
-    ${(props) =>
-      props.$isActive || props.$isHovered
-        ? COLOR_PRIMARY
-        : props.$isInactive
-          ? COLOR_GRAY_PLACEHOLDER
-          : COLOR_GRAY_BORDER};
+  border: 1px solid ${COLOR_GRAY_BORDER};
   border-radius: 8px;
-  background-color: ${(props) =>
-      props.$isActive
-        ? COLOR_PRIMARY_BG
-        : props.$isHovered || props.$isInactive
-          ? COLOR_GRAY_BG
-          : 'white'};
-  color: ${(props) => (props.$isActive ? COLOR_PRIMARY : COLOR_GRAY_TEXT)};
+  background: white;
+  color: ${COLOR_GRAY_TEXT};
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -151,25 +155,40 @@ const FrameButton = styled.button<{
     color 0.2s ease,
     transform 0.2s ease;
 
+  &[data-remembered] {
+    background: ${COLOR_GRAY_BG};
+    border-color: ${COLOR_GRAY_PLACEHOLDER};
+  }
+
+  &[data-hovered] {
+    background: ${COLOR_GRAY_BG};
+    border-color: ${COLOR_PRIMARY};
+  }
+
+  &[data-pressed] {
+    color: ${COLOR_PRIMARY};
+    background: ${COLOR_PRIMARY_BG};
+    border-color: ${COLOR_PRIMARY};
+  }
 
   &:active {
     transform: scale(0.98);
   }
 `;
 
-const DateInputWrapper = styled.div`
+const DateInputWrapper = styled(TextInput.Root)`
   position: relative;
   width: 100%;
   display: flex;
   align-items: center;
 `;
 
-const DateInput = styled(TextInput)`
+const DateInput = styled(TextInput.Field)`
   width: 100%;
   padding-right: 36px;
 `;
 
-const ClearButton = styled.button`
+const ClearButton = styled(Button.Root)`
   position: absolute;
   right: 8px;
   width: 28px;

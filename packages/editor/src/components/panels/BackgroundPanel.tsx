@@ -12,7 +12,7 @@ import {
   SliderLabelRow,
   SliderSection,
   SlidersWrapper,
-  SwatchStrip,
+  COLOR_GRAY_BORDER,
 } from '@resizer/ui';
 import { BACKGROUND_COLOR_FILL, isSoftenable } from '@resizer/canvas';
 import { useAtom } from 'jotai';
@@ -21,6 +21,7 @@ import {
   backgroundSoftnessAtom,
   type BackgroundColor,
 } from '../../atoms/imageAtoms';
+import { SliderBadge } from './SliderBadge';
 
 // 무지개 순서 + 흰·검
 const PALETTE: { color: BackgroundColor; label: string }[] = [
@@ -42,14 +43,15 @@ const PALETTE: { color: BackgroundColor; label: string }[] = [
  */
 export const BackgroundPanel = () => {
   const [backgroundColor, setBackgroundColor] = useAtom(backgroundColorAtom);
+  const showSoftness = isSoftenable(backgroundColor);
   const [softness, setSoftness] = useAtom(backgroundSoftnessAtom);
 
   return (
     // 간격은 컨테이너 gap이 아니라 SlidersWrapper와 Collapsible이 갖는다.
     // gap을 두면 Soft가 접혀도 그 몫의 빈칸이 남는다.
-    <PanelContainer $direction="column" style={{ gap: 0 }}>
+    <PanelContainer style={{ gap: 0 }}>
       <SlidersWrapper>
-        <PanelLabelWrapper $textAlign="left">
+        <PanelLabelWrapper>
           <PanelLabel>Background Color</PanelLabel>
         </PanelLabelWrapper>
 
@@ -58,42 +60,59 @@ export const BackgroundPanel = () => {
           <SliderLabelRow>
             <SliderLabel>Palette</SliderLabel>
           </SliderLabelRow>
-          <SwatchStrip role="radiogroup" aria-label="Background color">
+          <ColorSwatch.Root
+            aria-label="Background color"
+            value={backgroundColor}
+            onValueChange={(next) => {
+              const option = PALETTE.find(({ color }) => color === next);
+              if (option) setBackgroundColor(option.color);
+            }}
+          >
             {PALETTE.map(({ color, label }) => (
-              <ColorSwatch
+              <ColorSwatch.Item
                 key={color}
-                role="radio"
+                value={color}
                 aria-label={label}
-                aria-checked={backgroundColor === color}
-                $color={BACKGROUND_COLOR_FILL[color]}
-                $isSelected={backgroundColor === color}
-              // 흰 칸은 패널 배경과 같아서 경계선이 있어야 칸으로 보인다
-              $isOutlined={color === 'white'}
-                onClick={() => setBackgroundColor(color)}
+                style={{
+                  backgroundColor: BACKGROUND_COLOR_FILL[color],
+                  border: color === 'white' ? `1px solid ${COLOR_GRAY_BORDER}` : undefined,
+                }}
               />
             ))}
-          </SwatchStrip>
+          </ColorSwatch.Root>
         </SliderSection>
       </SlidersWrapper>
 
-      <Collapsible isOpen={isSoftenable(backgroundColor)}>
-        <SliderSection>
-          <FocusReveal.Scope>
-            <SliderLabelRow>
-              <SliderLabel>Soft</SliderLabel>
-            </SliderLabelRow>
-            <FocusReveal.Trigger>
-              <RangeSlider
-                min={0}
-                max={100}
-                value={softness}
-                onValueChange={setSoftness}
-                format={(v) => `${v}%`}
-              />
-            </FocusReveal.Trigger>
-          </FocusReveal.Scope>
-        </SliderSection>
-      </Collapsible>
+      <Collapsible.Root open={showSoftness} style={{ width: '100%' }}>
+        <Collapsible.Panel keepMounted inert={!showSoftness}>
+          <Collapsible.Content>
+            <SliderSection>
+              <FocusReveal.Scope>
+                <SliderLabelRow>
+                  <SliderLabel>Soft</SliderLabel>
+                </SliderLabelRow>
+                <FocusReveal.Trigger>
+                  <RangeSlider.Root
+                    min={0}
+                    max={100}
+                    value={softness}
+                    onValueChange={setSoftness}
+                    thumbAlignment="edge"
+                  >
+                    <SliderBadge>{softness}%</SliderBadge>
+                    <RangeSlider.Control>
+                      <RangeSlider.Track>
+                        <RangeSlider.Indicator />
+                        <RangeSlider.Thumb aria-label="Soft" />
+                      </RangeSlider.Track>
+                    </RangeSlider.Control>
+                  </RangeSlider.Root>
+                </FocusReveal.Trigger>
+              </FocusReveal.Scope>
+            </SliderSection>
+          </Collapsible.Content>
+        </Collapsible.Panel>
+      </Collapsible.Root>
     </PanelContainer>
   );
 };

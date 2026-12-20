@@ -183,7 +183,7 @@ describe('FocusReveal', () => {
     expect(isActive()).toBe(false);
   });
 
-  it('Base UI의 data-disabled 컨트롤도 무시한다', () => {
+  it('UI SDK의 data-disabled 컨트롤도 무시한다', () => {
     render(
       <FocusReveal.Root>
         <FocusReveal.Trigger>
@@ -200,11 +200,12 @@ describe('FocusReveal', () => {
     expect(isActive()).toBe(false);
   });
 
-  it('dimOpacity와 transitionMs를 CSS 변수로 노출한다', () => {
-    renderRoot({ dimOpacity: 0.25, transitionMs: 300 });
-
-    expect(root().style.getPropertyValue('--focus-dim-opacity')).toBe('0.25');
-    expect(root().style.getPropertyValue('--focus-transition')).toBe('300ms');
+  it('드래그 상태를 표시해도 DS가 조립된 형제 요소를 직접 숨기지 않는다', () => {
+    renderRoot();
+    pointerDown(screen.getByTestId('handle'));
+    pointerMoveTo(DRAG_OVER_THRESHOLD);
+    expect(isActive()).toBe(true);
+    expect(screen.getByTestId('sibling')).toBeVisible();
   });
 
   it('드래그 중 언마운트해도 리스너가 정리된다', () => {

@@ -124,17 +124,21 @@ packages/ui/
     ├── theme.ts            # 색상 토큰
     ├── motion.ts           # 전환 시간 토큰 (PANEL_FADE_MS 등)
     ├── globals.css         # 글로벌 스타일 (양쪽 앱이 임포트)
-    ├── Button.tsx          # 아이콘 버튼
+    ├── Button.tsx          # 버튼과 아이콘
+    ├── controls.ts         # FileInput, Radio, SegmentedControl, ToggleGroup
+    ├── ColorSwatch.tsx     # 배경색 선택
+    ├── Collapsible.tsx     # 접이식 패널
     ├── Layout.tsx          # Container / Main
-    ├── RangeSlider.tsx     # Base UI Slider 기반 공용 슬라이더
-    ├── FocusReveal.tsx     # 조작 중 주변 UI를 걷어내는 컴파운드 컴포넌트
+    ├── RangeSlider.tsx     # UI SDK 슬라이더 파트
+    ├── Switch.tsx          # UI SDK 스위치 파트
+    ├── FocusReveal.tsx     # 드래그 상태를 노출하는 컴파운드 컴포넌트
     ├── primitives.tsx      # 패널 공통 스타일 조각
     ├── hooks/
     │   ├── useClickOutside.ts
     │   ├── useClickClearedHover.ts
     │   ├── useIsDesktop.ts
     │   └── useRafThrottle.ts
-    └── __tests__/          # FocusReveal 14개, RangeSlider 15개
+    └── __tests__/          # 공용 컴포넌트와 훅 테스트
 ```
 
 ---
@@ -197,9 +201,9 @@ apps/mobile/
 
 | 위치 | 개수 | 대상 |
 |---|---|---|
-| `packages/canvas/src/__tests__/` | 110 | 치수·프레임·효과·드로우·리셋 |
-| `packages/editor/src/__tests__/` | 31 | ImageCanvas, imageAtoms, imageSource |
-| `packages/ui/src/__tests__/` | 29 | FocusReveal, RangeSlider |
+| `packages/canvas/src/__tests__/` | 117 | 치수·프레임·효과·드로우·리셋 |
+| `packages/editor/src/__tests__/` | 113 | 캔버스, 설정, 업로드, 패널, 저장·공유 |
+| `packages/ui/src/__tests__/` | 34 | FocusReveal, RangeSlider, Collapsible, useIsDesktop |
 
 앱에는 테스트가 없습니다. jsdom Canvas 2D 목은 `@resizer/canvas/test-setup`이
 소유하고 editor가 가져다 씁니다. `pnpm test`가 전체를 실행합니다.

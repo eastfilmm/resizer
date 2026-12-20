@@ -1,5 +1,6 @@
 'use client';
 
+import { Input, InputGroup } from '@ui-sdk/react/input';
 import styled from 'styled-components';
 import {
   COLOR_PRIMARY,
@@ -10,9 +11,9 @@ import {
 } from './theme';
 
 // Panel Container
-export const PanelContainer = styled.div<{ $direction?: 'column' | 'row' }>`
+export const PanelContainer = styled.div`
   display: flex;
-  flex-direction: ${(props) => props.$direction || 'column'};
+  flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -29,47 +30,16 @@ export const PanelRow = styled.div`
   align-items: center;
 `;
 
-export const PanelLabelWrapper = styled.div<{
-  $textAlign: 'center' | 'left' | 'right';
-}>`
-  text-align: ${(props) => props.$textAlign || 'left'};
+export const PanelLabelWrapper = styled.div`
+  text-align: left;
   max-width: 360px;
   width: 100%;
 `;
 // Label text
-export const PanelLabel = styled.span<{ $isDimmed?: boolean }>`
+export const PanelLabel = styled.span`
   font-size: 0.875rem;
-  color: ${(props) => (props.$isDimmed ? '#ffffff' : COLOR_GRAY_TEXT)};
+  color: ${COLOR_GRAY_TEXT};
   transition: color 0.2s ease;
-`;
-
-// Toggle Switch
-export const ToggleSwitch = styled.div<{ $isActive: boolean }>`
-  position: relative;
-  width: 48px;
-  height: 24px;
-  background-color: ${(props) => (props.$isActive ? COLOR_PRIMARY : COLOR_GRAY_BORDER)};
-  border-radius: 12px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  user-select: none;
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: ${(props) => (props.$isActive ? '26px' : '2px')};
-    width: 20px;
-    height: 20px;
-    background-color: white;
-    border-radius: 50%;
-    transition: left 0.2s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
 `;
 
 // Slider Section Container
@@ -90,26 +60,16 @@ export const SliderLabelRow = styled.div`
 `;
 
 // Slider Label
-export const SliderLabel = styled.span<{ $isDimmed?: boolean }>`
+export const SliderLabel = styled.span`
   font-size: 0.875rem;
-  color: ${(props) => (props.$isDimmed ? '#ffffff' : COLOR_GRAY_TEXT)};
+  color: ${COLOR_GRAY_TEXT};
   transition: color 0.2s ease;
   min-width: 52px;
   flex-shrink: 0;
 `;
 
-// Slider Value
-export const SliderValue = styled.span<{ $isDimmed?: boolean }>`
-  font-size: 0.875rem;
-  color: ${(props) => (props.$isDimmed ? '#ffffff' : COLOR_GRAY_TEXT)};
-  transition: color 0.2s ease;
-  min-width: 40px;
-  text-align: right;
-  flex-shrink: 0;
-`;
-
 // Text Input
-export const TextInput = styled.input`
+const Field = styled(Input)`
   width: 100%;
   padding: 12px;
   font-size: 0.775rem;
@@ -137,6 +97,8 @@ export const TextInput = styled.input`
     color: ${COLOR_GRAY_PLACEHOLDER};
   }
 `;
+
+export const TextInput = { Root: InputGroup, Field };
 
 export const TitleAndInputWrapper = styled.div`
   width: 100%;

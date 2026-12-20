@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  FocusReveal,
+  RangeSlider,
+  ToggleGroup,
   COLOR_PRIMARY,
   COLOR_GRAY_TEXT,
   PANEL_HEIGHT_MS,
@@ -8,6 +11,7 @@ import {
   NAV_INDICATOR_MS,
   PANEL_EASING,
 } from '@resizer/ui';
+import type { NavPanelType } from '../atoms/imageAtoms';
 import styled from 'styled-components';
 export const Container = styled.div`
   position: fixed;
@@ -30,9 +34,9 @@ export const Container = styled.div`
 export const PanelContainer = styled.div<{ $isOpen: boolean }>`
   background: #ffffff;
   display: grid;
-  grid-template-rows: ${props => (props.$isOpen ? '1fr' : '0fr')};
+  grid-template-rows: ${(props) => (props.$isOpen ? '1fr' : '0fr')};
   transition: grid-template-rows ${PANEL_HEIGHT_MS}ms ${PANEL_EASING};
-  box-shadow: ${props => props.$isOpen ? '0 -2px 10px rgba(0, 0, 0, 0.1)' : 'none'};
+  box-shadow: ${(props) => (props.$isOpen ? '0 -2px 10px rgba(0, 0, 0, 0.1)' : 'none')};
 `;
 
 export const PanelContentWrapper = styled.div<{ $isVisible: boolean }>`
@@ -43,10 +47,10 @@ export const PanelContentWrapper = styled.div<{ $isVisible: boolean }>`
   display: flex;
   justify-content: center;
   align-items: center;
-  opacity: ${props => props.$isVisible ? 1 : 0};
+  opacity: ${(props) => (props.$isVisible ? 1 : 0)};
   transition: opacity ${PANEL_FADE_MS}ms ease;
   will-change: opacity;
-  pointer-events: ${props => props.$isVisible ? 'auto' : 'none'};
+  pointer-events: ${(props) => (props.$isVisible ? 'auto' : 'none')};
 `;
 
 export const NavContainer = styled.div`
@@ -65,13 +69,15 @@ export const SliderBackground = styled.div<{ $activeIndex: number }>`
   width: 20%;
   background-color: #ffffff;
   left: 0;
-  transition: transform ${NAV_INDICATOR_MS}ms ease, opacity ${NAV_INDICATOR_MS}ms ease;
-  transform: translateX(${props => (props.$activeIndex >= 0 ? props.$activeIndex : 0) * 100}%);
-  opacity: ${props => props.$activeIndex >= 0 ? 1 : 0};
+  transition:
+    transform ${NAV_INDICATOR_MS}ms ease,
+    opacity ${NAV_INDICATOR_MS}ms ease;
+  transform: translateX(${(props) => (props.$activeIndex >= 0 ? props.$activeIndex : 0) * 100}%);
+  opacity: ${(props) => (props.$activeIndex >= 0 ? 1 : 0)};
   pointer-events: none;
 `;
 
-export const NavButtonsWrapper = styled.div`
+export const NavButtonsWrapper = styled(ToggleGroup.Root<Exclude<NavPanelType, null>>)`
   display: flex;
   width: 100%;
   height: 100%;
@@ -79,19 +85,11 @@ export const NavButtonsWrapper = styled.div`
   z-index: 1;
 `;
 
-export const NavButtonStyled = styled.button<{ $isActive: boolean; $isEnabled: boolean; $isClickable: boolean; $isHovered: boolean }>`
+export const NavButtonStyled = styled(ToggleGroup.Item)`
   flex: 1;
   height: 100%;
   border: none;
-  outline: none;
-  /* CSS :hover 대신 포인터 이벤트로 관리한다. :hover는 브라우저가 소유해서
-     포인터가 움직여야만 재평가되는데, 재클릭으로 패널을 닫으면 $isActive만
-     풀리고 포인터는 그대로라 회색 잔상이 남는다. */
-  background-color: ${props =>
-    props.$isHovered && !props.$isActive && props.$isClickable
-      ? 'rgba(0, 0, 0, 0.05)'
-      : 'transparent'};
-  cursor: ${props => props.$isClickable ? 'pointer' : 'default'};
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -99,47 +97,96 @@ export const NavButtonStyled = styled.button<{ $isActive: boolean; $isEnabled: b
   transition: background-color 0.2s ease;
   position: relative;
   gap: 4px;
-  pointer-events: ${props => props.$isClickable ? 'auto' : 'none'};
+  background: transparent;
+  color: ${COLOR_GRAY_TEXT};
 
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 5px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: ${props => props.$isEnabled ? COLOR_PRIMARY : 'transparent'};
-    transition: background-color 0.2s ease;
+  &:focus-visible {
+    outline: 2px solid ${COLOR_PRIMARY};
+    outline-offset: -3px;
+  }
+  &[data-pressed] {
+    color: ${COLOR_PRIMARY};
+  }
+  &[data-disabled] {
+    color: white;
+    cursor: default;
+    pointer-events: none;
   }
 
-  &:active {
-    background-color: ${props => (props.$isActive || !props.$isClickable) ? 'transparent' : 'rgba(0, 0, 0, 0.1)'};
+  &:not([data-pressed], [data-disabled]) {
+    &[data-hovered] {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+    &:active {
+      background-color: rgba(0, 0, 0, 0.1);
+    }
   }
 `;
 
-export const ButtonLabel = styled.span<{ $isActive: boolean; $isDimmed: boolean }>`
+export const EffectDot = styled.span`
+  position: absolute;
+  bottom: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: ${COLOR_PRIMARY};
+`;
+
+export const ButtonLabel = styled.span`
   font-size: 11px;
   font-weight: 500;
-  color: ${props => {
-    if (props.$isDimmed) return '#ffffff';
-    return props.$isActive ? COLOR_PRIMARY : COLOR_GRAY_TEXT;
-  }};
   white-space: nowrap;
   transition: color 0.3s ease;
 `;
 
-export const NavIcon = styled.svg<{ $isActive: boolean; $isDimmed: boolean }>`
+export const NavIcon = styled.svg`
   width: 24px;
   height: 24px;
-  transition: filter 0.3s ease, opacity 0.3s ease;
-  opacity: ${props => {
-    if (props.$isDimmed) return 1;
-    return props.$isActive ? 1 : 0.6;
-  }};
-  filter: ${props => {
-    if (props.$isDimmed) return 'brightness(0) invert(1)'; // Make it white
-    return props.$isActive
-      ? 'invert(32%) sepia(98%) saturate(1234%) hue-rotate(200deg) brightness(97%) contrast(101%)'
-      : 'none';
-  }};
+  transition:
+    filter 0.3s ease,
+    opacity 0.3s ease;
+  opacity: 0.6;
+
+  [data-pressed] & {
+    opacity: 1;
+    filter: invert(32%) sepia(98%) saturate(1234%) hue-rotate(200deg) brightness(97%) contrast(101%);
+  }
+
+  [data-disabled] & {
+    opacity: 1;
+    filter: brightness(0) invert(1);
+  }
+`;
+
+// 드래그 중 캔버스를 가리는 에디터 패널만 걷어낸다.
+export const PanelFocus = styled(FocusReveal.Root)`
+  & :where(*:not([data-slot])) {
+    transition:
+      opacity 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  /* 활성 트리거 자신 / 상위 경로 / 하위를 제외한 나머지 → 완전 투명 */
+  &[data-active]
+    *:not([data-focus-active-trigger]):not(:has([data-focus-active-trigger])):not(
+      [data-focus-active-trigger] *
+    ) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* 활성 트리거의 상위 경로 → 배경/그림자만 제거(opacity는 유지해 슬라이더가 보이도록) */
+  &[data-active] :has([data-focus-active-trigger]) {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  [data-focus-active-trigger] ${RangeSlider.Control} {
+    opacity: 0.3;
+  }
+  [data-focus-active-trigger] ${RangeSlider.Thumb} {
+    width: 6px;
+    border-radius: 4px;
+  }
 `;

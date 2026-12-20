@@ -1,6 +1,6 @@
 'use client';
 
-import { IconButton, ButtonIcon, DownloadIcon } from '@resizer/ui';
+import { Button, DownloadIcon } from '@resizer/ui';
 import { useCallback } from 'react';
 import { useAtomValue } from 'jotai';
 import { uploadedImagesAtom, imageSettingsAtom } from '../atoms/imageAtoms';
@@ -8,11 +8,19 @@ import { useAspectRatio } from '../hooks/useAspectRatio';
 import { renderImageToCanvas, canvasToBlob } from '../utils/renderCanvasImage';
 import { usePlatform } from '../platform';
 
-const getPngFileName = (fileName: string, index: number) => {
+const getPngFileName = (fileName: string, index: number, used: Set<string>) => {
   const trimmedName = fileName.trim();
-  const baseName = trimmedName.length > 0 ? trimmedName.replace(/\.[^/.]+$/, '') : `image-${index + 1}`;
+  const baseName =
+    trimmedName.length > 0 ? trimmedName.replace(/\.[^/.]+$/, '') : `image-${index + 1}`;
   const sanitizedName = baseName.replace(/[^a-zA-Z0-9-_]+/g, '-').replace(/^-+|-+$/g, '');
-  return `${sanitizedName || `image-${index + 1}`}.png`;
+  const stem = sanitizedName || `image-${index + 1}`;
+  let name = `${stem}.png`;
+  // 원본 확장자나 특수문자가 달라도 PNG 변환 후 이름이 같아질 수 있다.
+  for (let suffix = 2; used.has(name.toLowerCase()); suffix++) {
+    name = `${stem}-${suffix}.png`;
+  }
+  used.add(name.toLowerCase());
+  return name;
 };
 
 const triggerBrowserDownload = (blob: Blob, fileName: string) => {
@@ -30,17 +38,15 @@ export const DownloadButton = () => {
   const { aspectRatio } = useAspectRatio();
   const platform = usePlatform();
 
-  const renderImage = useCallback(async (uploadedImage: typeof uploadedImages[0], index: number) => {
-    const canvas = await renderImageToCanvas(uploadedImage, settings, aspectRatio);
-    return { canvas, fileName: getPngFileName(uploadedImage.fileName, index) };
-  }, [aspectRatio, settings]);
-
   const handleDownload = useCallback(async () => {
     if (uploadedImages.length === 0) return;
 
     const rendered = [];
+    const usedNames = new Set<string>();
     for (const [index, uploadedImage] of uploadedImages.entries()) {
-      rendered.push(await renderImage(uploadedImage, index));
+      const canvas = await renderImageToCanvas(uploadedImage, settings, aspectRatio);
+      const fileName = getPngFileName(uploadedImage.fileName, index, usedNames);
+      rendered.push({ canvas, fileName });
     }
 
     // 네이티브 환경(RN WebView / App in Toss): 기기에 바로 저장
@@ -65,11 +71,15 @@ export const DownloadButton = () => {
       await zip.generateAsync({ type: 'blob' }),
       `resized-images-${Date.now()}.zip`,
     );
-  }, [uploadedImages, renderImage, platform]);
+  }, [uploadedImages, settings, aspectRatio, platform]);
 
   return (
-    <IconButton $variant="blue" disabled={uploadedImages.length === 0} onClick={handleDownload} style={{ opacity: 0.9 }}>
-      <ButtonIcon as={DownloadIcon} role="img" aria-label="Download" />
-    </IconButton>
+    <Button.IconRoot
+      disabled={uploadedImages.length === 0}
+      onClick={handleDownload}
+      style={{ opacity: 0.9 }}
+    >
+      <Button.Icon as={DownloadIcon} role="img" aria-label="Download" />
+    </Button.IconRoot>
   );
 };

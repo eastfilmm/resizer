@@ -1,7 +1,6 @@
 'use client';
 
-import { IconButton, ButtonIcon, UploadIcon } from '@resizer/ui';
-import styled from 'styled-components';
+import { Button, FileInput, UploadIcon } from '@resizer/ui';
 import type { RefObject } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import {
@@ -25,10 +24,7 @@ export const ImageUploader = ({ fileInputRef }: ImageUploaderProps) => {
   const setActivePanel = useSetAtom(activeNavPanelAtom);
   const readPhotoDates = usePhotoDates();
 
-  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? [])
-      .filter((file) => file.type.startsWith('image/'))
-      .slice(0, MAX_UPLOADED_IMAGES);
+  const handleImageSelect = (files: File[]) => {
     const nextImages: UploadedImage[] = files.map(createUploadedImage);
 
     uploadedImages.forEach((image) => URL.revokeObjectURL(image.objectUrl));
@@ -36,32 +32,23 @@ export const ImageUploader = ({ fileInputRef }: ImageUploaderProps) => {
     setSelectedImageId(nextImages[0]?.id ?? null);
     readPhotoDates(nextImages, files);
     if (nextImages.length > 0) setActivePanel('layout');
-
-    if (fileInputRef.current && nextImages.length === 0) {
-      fileInputRef.current.value = '';
-    }
-
-    event.target.value = '';
   };
 
   return (
-    <>
-      <FileInput
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        onChange={handleImageSelect}
-        id="image-upload"
-      />
-      
-      <IconButton $variant="blue" onClick={() => fileInputRef.current?.click()}>
-        <ButtonIcon as={UploadIcon} role="img" aria-label="Upload" />
-      </IconButton>
-    </>
+    <FileInput.Root
+      accept="image/*"
+      multiple
+      maxFiles={MAX_UPLOADED_IMAGES}
+      value={[]}
+      onValueChange={handleImageSelect}
+      ref={(root) => {
+        // 기존 외부 파일 선택기 ref를 SDK가 생성한 네이티브 입력에 연결한다.
+        fileInputRef.current = root?.querySelector<HTMLInputElement>('input[type="file"]') ?? null;
+      }}
+    >
+      <FileInput.Trigger render={<Button.IconRoot />}>
+        <Button.Icon as={UploadIcon} role="img" aria-label="Upload" />
+      </FileInput.Trigger>
+    </FileInput.Root>
   );
-}
-
-const FileInput = styled.input`
-  display: none;
-`;
+};

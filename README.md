@@ -49,7 +49,9 @@ pnpm start
 
 ```bash
 pnpm build:web    # 웹 빌드
-pnpm test:web     # Vitest 테스트 실행
+pnpm test         # 워크스페이스 Vitest 테스트
+pnpm exec playwright install chromium  # 최초 1회
+pnpm test:e2e     # 웹과 앱인토스 브라우저 화면을 헤드리스 Chromium으로 검사
 ```
 
 ## 배포

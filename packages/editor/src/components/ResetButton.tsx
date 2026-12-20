@@ -1,6 +1,7 @@
 'use client';
 
-import { IconButton, ButtonIcon, RefreshIcon } from '@resizer/ui';
+import { Button, RefreshIcon } from '@resizer/ui';
+import styled from 'styled-components';
 import type { RefObject } from 'react';
 import { useAtomValue } from 'jotai';
 import { canResetAtom } from '../atoms/imageAtoms';
@@ -14,13 +15,17 @@ export const ResetButton = ({ canvasRef }: ResetButtonProps) => {
   const resetState = useResetState({ canvasRef });
 
   return (
-    <IconButton
-      $variant={canReset ? 'danger' : 'secondary'}
-      disabled={!canReset}
-      onClick={resetState}
-      style={{ opacity: 0.9 }}
-    >
-      <ButtonIcon as={RefreshIcon} role="img" aria-label="Reset" />
-    </IconButton>
+    <ResetAction disabled={!canReset} onClick={resetState} style={{ opacity: 0.9 }}>
+      <Button.Icon as={RefreshIcon} role="img" aria-label="Reset" />
+    </ResetAction>
   );
 };
+
+const ResetAction = styled(Button.IconRoot)`
+  &:enabled {
+    background-color: #dc3545;
+  }
+  &:enabled:hover {
+    background-color: #c82333;
+  }
+`;

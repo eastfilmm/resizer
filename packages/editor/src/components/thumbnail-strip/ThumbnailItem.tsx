@@ -7,28 +7,19 @@ import { useThumbnailRender } from './useThumbnailRender';
 
 interface ThumbnailItemProps {
   image: UploadedImage;
-  isSelected: boolean;
-  onSelect: (id: string) => void;
 }
 
-export const ThumbnailItem = memo(
-  ({ image, isSelected, onSelect }: ThumbnailItemProps) => {
-    const canvasRef = useThumbnailRender({
-      objectUrl: image.objectUrl,
-      photoDate: image.photoDate,
-    });
+export const ThumbnailItem = memo(({ image }: ThumbnailItemProps) => {
+  const canvasRef = useThumbnailRender({
+    objectUrl: image.objectUrl,
+    photoDate: image.photoDate,
+  });
 
-    return (
-      <ThumbnailButton
-        type="button"
-        $isSelected={isSelected}
-        onClick={() => onSelect(image.id)}
-        title={image.fileName}
-      >
-        <ThumbnailCanvas ref={canvasRef} />
-      </ThumbnailButton>
-    );
-  },
-);
+  return (
+    <ThumbnailButton value={image.id} aria-label={image.fileName} title={image.fileName}>
+      <ThumbnailCanvas ref={canvasRef} />
+    </ThumbnailButton>
+  );
+});
 
 ThumbnailItem.displayName = 'ThumbnailItem';

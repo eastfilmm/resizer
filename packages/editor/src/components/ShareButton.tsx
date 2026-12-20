@@ -1,6 +1,6 @@
 'use client';
 
-import { IconButton, ButtonIcon, InstagramIcon } from '@resizer/ui';
+import { Button, InstagramIcon } from '@resizer/ui';
 import { useCallback } from 'react';
 import { useAtomValue } from 'jotai';
 import { uploadedImagesAtom, imageSettingsAtom } from '../atoms/imageAtoms';
@@ -29,8 +29,12 @@ export const ShareButton = () => {
     }
 
     // 브라우저 폴백: Web Share API
-    const blobs = await Promise.all(uploadedImages.map((img) => renderImageToBlob(img, settings, aspectRatio)));
-    const files = blobs.map((blob, i) => new File([blob], `photo-${i + 1}.png`, { type: 'image/png' }));
+    const blobs = await Promise.all(
+      uploadedImages.map((img) => renderImageToBlob(img, settings, aspectRatio)),
+    );
+    const files = blobs.map(
+      (blob, i) => new File([blob], `photo-${i + 1}.png`, { type: 'image/png' }),
+    );
 
     try {
       await navigator.share({ files });
@@ -42,15 +46,15 @@ export const ShareButton = () => {
   if (!canShare) return null;
 
   return (
-    <IconButton
-      $variant="blue"
+    <Button.IconRoot
       onClick={handleShare}
       style={{
         opacity: 0.9,
-        background: 'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)',
+        background:
+          'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)',
       }}
     >
-      <ButtonIcon as={InstagramIcon} role="img" aria-label="Share to Instagram" />
-    </IconButton>
+      <Button.Icon as={InstagramIcon} role="img" aria-label="Share to Instagram" />
+    </Button.IconRoot>
   );
 };

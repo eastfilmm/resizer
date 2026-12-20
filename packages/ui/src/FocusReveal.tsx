@@ -1,36 +1,12 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import styled from 'styled-components';
 
-/**
- * FocusReveal — 컴파운드 컴포넌트
- *
- * `Root`로 감싼 영역 안에서 `Trigger`(예: 슬라이더)를 조작하는 동안,
- * Trigger와 그 상위 경로/하위를 제외한 나머지 모든 요소가 투명해집니다.
- * 조작 중 캔버스 등 결과에 집중할 수 있게 UI를 걷어내는 용도.
- *
- * @example
- * <FocusReveal.Root>
- *   <PanelLabel />                 // 조작 중 투명
- *   <FocusReveal.Trigger>
- *     <Slider ... />               // 유지 (인터랙션 그대로)
- *   </FocusReveal.Trigger>
- *   <OtherControls />              // 조작 중 투명
- * </FocusReveal.Root>
- *
- * CSS opacity 클램핑 특성상 "상위는 투명, 하위는 불투명"이 불가능하므로,
- * Trigger의 상위 경로는 유지됩니다. 페이드 경계를 좁히려면 Root를 더 안쪽에 두세요.
+/** 드래그 여부를 data-active와 data-focus-active-trigger로 노출한다.
+ * 주변 요소의 표시 방식은 이 상태를 구독하는 사용처가 정한다.
  */
-
 interface FocusRevealContextValue {
   active: boolean;
   activate: () => void;
@@ -49,16 +25,12 @@ const useFocusRevealContext = (): FocusRevealContextValue => {
 
 interface RootProps {
   children: ReactNode;
-  /** false면 Trigger를 조작해도 투명 처리가 동작하지 않음. 기본 true */
+  /** false면 드래그 상태를 활성화하지 않는다. */
   enabled?: boolean;
-  /** 비활성(투명 처리) 요소의 투명도. 0 = 완전 투명(기본값) */
-  dimOpacity?: number;
-  /** 페이드 트랜지션 시간(ms). 기본 180 */
-  transitionMs?: number;
   className?: string;
 }
 
-const Root = ({ children, enabled = true, dimOpacity = 0, transitionMs = 180, className }: RootProps) => {
+const Root = ({ children, enabled = true, className }: RootProps) => {
   const [active, setActive] = useState(false);
   const activate = useCallback(() => {
     if (enabled) setActive(true);
@@ -74,19 +46,9 @@ const Root = ({ children, enabled = true, dimOpacity = 0, transitionMs = 180, cl
     if (!enabled) setActive(false);
   }
 
-  const styleVars = {
-    '--focus-dim-opacity': String(dimOpacity),
-    '--focus-transition': `${transitionMs}ms`,
-  } as CSSProperties;
-
   return (
     <FocusRevealContext.Provider value={{ active, activate, deactivate }}>
-      <RootBox
-        className={className}
-        data-focus-root=""
-        data-active={active ? '' : undefined}
-        style={styleVars}
-      >
+      <RootBox className={className} data-focus-root="" data-active={active ? '' : undefined}>
         {children}
       </RootBox>
     </FocusRevealContext.Provider>
@@ -95,26 +57,6 @@ const Root = ({ children, enabled = true, dimOpacity = 0, transitionMs = 180, cl
 
 const RootBox = styled.div`
   display: contents;
-
-  & * {
-    transition:
-      opacity var(--focus-transition, 180ms) ease,
-      background-color var(--focus-transition, 180ms) ease,
-      box-shadow var(--focus-transition, 180ms) ease;
-  }
-
-  /* 활성 트리거 자신 / 상위 경로 / 하위를 제외한 나머지 → 완전 투명 */
-  &[data-active]
-    *:not([data-focus-active-trigger]):not(:has([data-focus-active-trigger])):not([data-focus-active-trigger] *) {
-    opacity: var(--focus-dim-opacity, 0);
-    pointer-events: none;
-  }
-
-  /* 활성 트리거의 상위 경로 → 배경/그림자만 제거(opacity는 유지해 슬라이더가 보이도록) */
-  &[data-active] :has([data-focus-active-trigger]) {
-    background: transparent !important;
-    box-shadow: none !important;
-  }
 `;
 
 interface TriggerProps {
@@ -123,7 +65,7 @@ interface TriggerProps {
 }
 
 const Trigger = ({ children, className }: TriggerProps) => {
-  const { activate, deactivate } = useFocusRevealContext();
+  const { active, activate, deactivate } = useFocusRevealContext();
   const [pressed, setPressed] = useState(false);
   const endRef = useRef<(() => void) | null>(null);
 
@@ -133,7 +75,7 @@ const Trigger = ({ children, className }: TriggerProps) => {
   const handlePointerDown = useCallback(
     (e: ReactPointerEvent) => {
       // 비활성(disabled) 컨트롤은 트리거하지 않음 (기능 off 상태)
-      // 네이티브 input[disabled]와 Base UI의 [data-disabled] 모두 대응
+      // 네이티브 input[disabled]와 UI SDK의 [data-disabled] 모두 대응
       const target = e.target as HTMLElement | null;
       if (target?.closest('[data-disabled], :disabled')) return;
 
@@ -174,7 +116,7 @@ const Trigger = ({ children, className }: TriggerProps) => {
     <TriggerBox
       className={className}
       data-focus-trigger=""
-      data-focus-active-trigger={pressed ? '' : undefined}
+      data-focus-active-trigger={active && pressed ? '' : undefined}
       onPointerDown={handlePointerDown}
     >
       {children}
@@ -192,10 +134,7 @@ interface ScopeProps {
   className?: string;
 }
 
-/**
- * Scope로 감싼 그룹은, 그 안의 Trigger가 활성화되면 그룹 전체가 표시 상태로 유지됩니다.
- * (예: 슬라이더 + 값 숫자를 한 그룹으로 묶으면 드래그 중에도 값이 함께 보임)
- */
+// 사용처에서 조작 대상과 주변 요소를 함께 묶을 때 쓰는 표시점.
 const Scope = ({ children, className }: ScopeProps) => (
   <ScopeBox className={className} data-focus-scope="">
     {children}

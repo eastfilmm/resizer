@@ -1,13 +1,22 @@
 'use client';
 
-import { PanelContainer, PanelRow, PanelLabel, ToggleSwitch, SliderSection, SliderLabelRow, SliderLabel, FocusReveal, RangeSlider } from '@resizer/ui';
+import {
+  COLOR_GRAY_BORDER,
+  PanelContainer,
+  PanelRow,
+  PanelLabel,
+  Switch,
+  SliderSection,
+  SliderLabelRow,
+  SliderLabel,
+  FocusReveal,
+  RangeSlider,
+} from '@resizer/ui';
 import { useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  shadowEnabledAtom,
-  shadowIntensityAtom,
-  shadowOffsetAtom,
-} from '../../atoms/imageAtoms';
+import { shadowEnabledAtom, shadowIntensityAtom, shadowOffsetAtom } from '../../atoms/imageAtoms';
+import { SliderBadge } from './SliderBadge';
+
 export const ShadowPanel = () => {
   const shadowEnabled = useAtomValue(shadowEnabledAtom);
   const setShadowEnabled = useSetAtom(shadowEnabledAtom);
@@ -15,10 +24,6 @@ export const ShadowPanel = () => {
   const setShadowIntensity = useSetAtom(shadowIntensityAtom);
   const shadowOffset = useAtomValue(shadowOffsetAtom);
   const setShadowOffset = useSetAtom(shadowOffsetAtom);
-
-  const toggleShadow = useCallback(() => {
-    setShadowEnabled((prev) => !prev);
-  }, [setShadowEnabled]);
 
   const handleIntensityChange = useCallback(
     (v: number) => {
@@ -40,7 +45,9 @@ export const ShadowPanel = () => {
     <PanelContainer>
       <PanelRow>
         <PanelLabel>Shadow</PanelLabel>
-        <ToggleSwitch $isActive={shadowEnabled} onClick={toggleShadow} />
+        <Switch.Root aria-label="Shadow" checked={shadowEnabled} onCheckedChange={setShadowEnabled}>
+          <Switch.Thumb />
+        </Switch.Root>
       </PanelRow>
       <SliderSection>
         <FocusReveal.Scope>
@@ -48,14 +55,23 @@ export const ShadowPanel = () => {
             <SliderLabel>Blur</SliderLabel>
           </SliderLabelRow>
           <FocusReveal.Trigger>
-            <RangeSlider
+            <RangeSlider.Root
               min={1}
               max={100}
               value={shadowIntensity}
               onValueChange={handleIntensityChange}
-              inactive={!shadowEnabled}
-              format={(v) => `${v}px`}
-            />
+              thumbAlignment="edge"
+            >
+              <SliderBadge>{shadowIntensity}px</SliderBadge>
+              <RangeSlider.Control>
+                <RangeSlider.Track>
+                  <RangeSlider.Indicator
+                    style={{ backgroundColor: shadowEnabled ? undefined : COLOR_GRAY_BORDER }}
+                  />
+                  <RangeSlider.Thumb aria-label="Blur" />
+                </RangeSlider.Track>
+              </RangeSlider.Control>
+            </RangeSlider.Root>
           </FocusReveal.Trigger>
         </FocusReveal.Scope>
       </SliderSection>
@@ -66,14 +82,23 @@ export const ShadowPanel = () => {
             <SliderLabel>Offset</SliderLabel>
           </SliderLabelRow>
           <FocusReveal.Trigger>
-            <RangeSlider
+            <RangeSlider.Root
               min={1}
               max={50}
               value={shadowOffset}
               onValueChange={handleOffsetChange}
-              inactive={!shadowEnabled}
-              format={(v) => `${v}px`}
-            />
+              thumbAlignment="edge"
+            >
+              <SliderBadge>{shadowOffset}px</SliderBadge>
+              <RangeSlider.Control>
+                <RangeSlider.Track>
+                  <RangeSlider.Indicator
+                    style={{ backgroundColor: shadowEnabled ? undefined : COLOR_GRAY_BORDER }}
+                  />
+                  <RangeSlider.Thumb aria-label="Offset" />
+                </RangeSlider.Track>
+              </RangeSlider.Control>
+            </RangeSlider.Root>
           </FocusReveal.Trigger>
         </FocusReveal.Scope>
       </SliderSection>

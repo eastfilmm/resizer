@@ -4,7 +4,9 @@
 export * from './theme';
 export * from './motion';
 
-// Base UI 래퍼
+// UI SDK 컴파운드 컴포넌트
+export * from './controls';
+export { Switch } from './Switch';
 export { RangeSlider } from './RangeSlider';
 
 // 동작 컴포넌트
@@ -14,7 +16,7 @@ export { Collapsible } from './Collapsible';
 // styled 원자
 export * from './primitives';
 export * from './Button';
-export { ColorSwatch, SwatchStrip } from './ColorSwatch';
+export { ColorSwatch } from './ColorSwatch';
 export * from './icons';
 export * from './Layout';
 

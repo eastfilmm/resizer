@@ -44,7 +44,7 @@ Next는 `transpilePackages`로 Vite는 워크스페이스 링크로 소비합니
 
 - **프레임워크**: web은 Next.js 16 (App Router, Turbopack), ait는 Vite SPA
 - **언어**: TypeScript 5.x (strict)
-- **UI**: React 19.x + styled-components 6.x, Base UI
+- **UI**: React 19.x + styled-components 6.x, UI SDK
 - **상태**: Jotai — `imageSettingsAtom` + `jotai-optics`의 `focusAtom`
 - **테스트/린트**: Vitest, ESLint(루트 flat config), tsc, Husky pre-commit
 

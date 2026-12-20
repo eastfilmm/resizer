@@ -1,24 +1,30 @@
 'use client';
 
-import { PanelContainer, PanelRow, PanelLabel, ToggleSwitch, SliderSection, SliderLabelRow, SliderLabel, FocusReveal, RangeSlider } from '@resizer/ui';
+import {
+  COLOR_GRAY_BORDER,
+  PanelContainer,
+  PanelRow,
+  PanelLabel,
+  Switch,
+  SliderSection,
+  SliderLabelRow,
+  SliderLabel,
+  FocusReveal,
+  RangeSlider,
+} from '@resizer/ui';
 import { useCallback } from 'react';
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  glassBlurAtom,
-  blurIntensityAtom,
-  overlayOpacityAtom,
-} from '../../atoms/imageAtoms';
+import { glassBlurAtom, blurIntensityAtom, overlayOpacityAtom } from '../../atoms/imageAtoms';
+import { SliderBadge } from './SliderBadge';
+
 export const GlassBlurPanel = () => {
   const glassBlur = useAtomValue(glassBlurAtom);
   const setGlassBlur = useSetAtom(glassBlurAtom);
   const blurIntensity = useAtomValue(blurIntensityAtom);
   const setBlurIntensity = useSetAtom(blurIntensityAtom);
   const overlayOpacity = useAtomValue(overlayOpacityAtom);
+  const tintPercent = Math.round(overlayOpacity * 100);
   const setOverlayOpacity = useSetAtom(overlayOpacityAtom);
-
-  const toggleGlassBlur = useCallback(() => {
-    setGlassBlur((prev) => !prev);
-  }, [setGlassBlur]);
 
   const handleIntensityChange = useCallback(
     (v: number) => {
@@ -40,7 +46,9 @@ export const GlassBlurPanel = () => {
     <PanelContainer>
       <PanelRow>
         <PanelLabel>Glass Blur</PanelLabel>
-        <ToggleSwitch $isActive={glassBlur} onClick={toggleGlassBlur} />
+        <Switch.Root aria-label="Glass Blur" checked={glassBlur} onCheckedChange={setGlassBlur}>
+          <Switch.Thumb />
+        </Switch.Root>
       </PanelRow>
       <SliderSection>
         <FocusReveal.Scope>
@@ -48,14 +56,23 @@ export const GlassBlurPanel = () => {
             <SliderLabel>Blur</SliderLabel>
           </SliderLabelRow>
           <FocusReveal.Trigger>
-            <RangeSlider
+            <RangeSlider.Root
               min={1}
               max={100}
               value={blurIntensity}
               onValueChange={handleIntensityChange}
-              inactive={!glassBlur}
-              format={(v) => `${v}%`}
-            />
+              thumbAlignment="edge"
+            >
+              <SliderBadge>{blurIntensity}%</SliderBadge>
+              <RangeSlider.Control>
+                <RangeSlider.Track>
+                  <RangeSlider.Indicator
+                    style={{ backgroundColor: glassBlur ? undefined : COLOR_GRAY_BORDER }}
+                  />
+                  <RangeSlider.Thumb aria-label="Blur" />
+                </RangeSlider.Track>
+              </RangeSlider.Control>
+            </RangeSlider.Root>
           </FocusReveal.Trigger>
         </FocusReveal.Scope>
       </SliderSection>
@@ -66,14 +83,23 @@ export const GlassBlurPanel = () => {
             <SliderLabel>Tint</SliderLabel>
           </SliderLabelRow>
           <FocusReveal.Trigger>
-            <RangeSlider
+            <RangeSlider.Root
               min={0}
               max={100}
-              value={Math.round(overlayOpacity * 100)}
+              value={tintPercent}
               onValueChange={handleOpacityChange}
-              inactive={!glassBlur}
-              format={(v) => `${v}%`}
-            />
+              thumbAlignment="edge"
+            >
+              <SliderBadge>{tintPercent}%</SliderBadge>
+              <RangeSlider.Control>
+                <RangeSlider.Track>
+                  <RangeSlider.Indicator
+                    style={{ backgroundColor: glassBlur ? undefined : COLOR_GRAY_BORDER }}
+                  />
+                  <RangeSlider.Thumb aria-label="Tint" />
+                </RangeSlider.Track>
+              </RangeSlider.Control>
+            </RangeSlider.Root>
           </FocusReveal.Trigger>
         </FocusReveal.Scope>
       </SliderSection>

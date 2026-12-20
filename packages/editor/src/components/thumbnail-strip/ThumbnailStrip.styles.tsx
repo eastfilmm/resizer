@@ -1,4 +1,11 @@
-import { COLOR_PRIMARY, COLOR_GRAY_BG, COLOR_GRAY_PLACEHOLDER, DESKTOP_MEDIA_QUERY } from '@resizer/ui';
+import {
+  FileInput,
+  Radio,
+  COLOR_PRIMARY,
+  COLOR_GRAY_BG,
+  COLOR_GRAY_PLACEHOLDER,
+  DESKTOP_MEDIA_QUERY,
+} from '@resizer/ui';
 import styled from 'styled-components';
 import { THUMBNAIL_SLOT_SIZE } from './constants';
 export const Container = styled.div`
@@ -38,10 +45,19 @@ export const ThumbnailList = styled.div`
   gap: 4px;
 `;
 
-export const ThumbnailButton = styled.button<{ $isSelected: boolean }>`
-  border: 1px solid
-    ${({ $isSelected }) => ($isSelected ? COLOR_PRIMARY : '#d8dde3')};
-  background: ${({ $isSelected }) => ($isSelected ? '#eef6ff' : '#ffffff')};
+export const ThumbnailGroup = styled(Radio.Root)`
+  display: flex;
+  gap: 4px;
+`;
+
+export const ThumbnailButton = styled(Radio.Item)`
+  border: 1px solid #d8dde3;
+  background: white;
+
+  &[data-checked] {
+    border-color: ${COLOR_PRIMARY};
+    background: #eef6ff;
+  }
   border-radius: 4px;
   padding: 4px;
   display: flex;
@@ -61,7 +77,7 @@ export const ThumbnailButton = styled.button<{ $isSelected: boolean }>`
   }
 `;
 
-export const AddButton = styled.button`
+export const AddButton = styled(FileInput.Trigger)`
   border: 1px dashed #d8dde3;
   background: ${COLOR_GRAY_BG};
   border-radius: 4px;
@@ -70,7 +86,9 @@ export const AddButton = styled.button`
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
   width: ${THUMBNAIL_SLOT_SIZE}px;
   height: ${THUMBNAIL_SLOT_SIZE}px;
   flex: 0 0 ${THUMBNAIL_SLOT_SIZE}px;
